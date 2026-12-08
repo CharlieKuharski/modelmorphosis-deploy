@@ -1,0 +1,80 @@
+name: Platform installers
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and package pinned release
+        run: |
+          docker compose config --quiet
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            ./scripts/package.sh "${GITHUB_REF_NAME#v}"
+          else
+            ./scripts/package.sh
+          fi
+      - name: Pull public runtime images and verify the packaged installation
+        if: github.ref_type == 'tag'
+        run: |
+          docker compose pull
+          ./scripts/smoke.sh dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compose-bundle
+          path: dist/*.zip
+  installers:
+    strategy:
+      matrix:
+        include:
+          - platform: macos
+            runner: macos-15
+            asset: ModelMorphosis.dmg
+          - platform: windows
+            runner: ubuntu-24.04
+            asset: ModelMorphosis-Windows-x64.msi
+          - platform: linux
+            runner: ubuntu-24.04
+            asset: ModelMorphosis-Linux.tar.gz
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MSI tools
+        if: matrix.platform == 'windows'
+        run: sudo apt-get update && sudo apt-get install -y mono-devel wixl msitools
+      - name: Build installer
+        run: ./${{ matrix.platform }}/build.sh
+      - name: Inspect archive
+        run: |
+          case "${{ matrix.platform }}" in
+            macos) hdiutil verify dist/ModelMorphosis.dmg ;;
+            windows) msiinfo export dist/ModelMorphosis-Windows-x64.msi Property | grep ProductVersion ;;
+            linux) tar tzf dist/ModelMorphosis-Linux.tar.gz | grep ModelMorphosis/install.sh ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.platform }}
+          path: dist/${{ matrix.asset }}
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [bundle, installers]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          merge-multiple: true
+      - name: Publish verified bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then args+=(--prerelease); fi
+          sha256sum ModelMorphosis* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${args[@]}" ModelMorphosis* SHA256SUMS

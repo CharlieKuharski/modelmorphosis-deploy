@@ -1,0 +1,69 @@
+x-backend: &backend
+  environment:
+    MM_OLLAMA_URL: ${MM_OLLAMA_URL:-http://host.docker.internal:11434}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - projects:/data
+services:
+  trainer:
+    image: charliekuharski/model-morphosis-trainer:${MM_VERSION:?Set MM_VERSION}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    environment:
+      HF_HUB_DISABLE_XET: "1"
+    volumes:
+      - projects:/data
+      - base-cache:/cache
+  hermes:
+    image: charliekuharski/model-morphosis-hermes:${MM_VERSION:?Set MM_VERSION}
+    environment:
+      MM_OLLAMA_URL: ${MM_OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /opt/data
+    healthcheck:
+      test: ["CMD", "/opt/hermes/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    image: charliekuharski/model-morphosis-api:${MM_VERSION:?Set MM_VERSION}
+    depends_on:
+      hermes:
+        condition: service_healthy
+    <<: *backend
+    ports:
+      - "127.0.0.1:${MM_API_PORT:-18081}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/live', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  worker:
+    image: charliekuharski/model-morphosis-worker:${MM_VERSION:?Set MM_VERSION}
+    <<: *backend
+    command: ["python", "-m", "mm.worker"]
+    depends_on:
+      trainer:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+  web:
+    environment:
+      MM_VERSION: ${MM_VERSION:?Set MM_VERSION}
+    image: charliekuharski/model-morphosis-ui:${MM_VERSION:?Set MM_VERSION}
+    ports:
+      - "127.0.0.1:${MM_WEB_PORT:-15174}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  base-cache:
+  projects:
