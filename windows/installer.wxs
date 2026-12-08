@@ -1,0 +1,13 @@
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+<Product Id="*" Name="ModelMorphosis" Language="1033" Version="$(var.Version)" Manufacturer="Kahashima" UpgradeCode="be66c386-6a1c-4caa-83c8-6109b302f118">
+<Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"/>
+<MajorUpgrade DowngradeErrorMessage="A newer ModelMorphosis installer is installed."/>
+<MediaTemplate EmbedCab="yes"/>
+<Directory Id="TARGETDIR" Name="SourceDir"><Directory Id="ProgramMenuFolder"/><Directory Id="ProgramFiles64Folder"><Directory Id="INSTALLDIR" Name="ModelMorphosis">
+<Component Id="Runtime" Guid="b1a52bd2-11c1-4ad3-aec6-8fee6b1ec1a6" Win64="yes"><File Id="Launcher" Source="ModelMorphosis.exe" KeyPath="yes"><Shortcut Id="Shortcut" Directory="ProgramMenuFolder" Name="ModelMorphosis" Advertise="yes"/></File><File Id="Script" Source="Launch.ps1"/><File Id="Compose" Source="compose.yaml"/><File Id="VersionEnv" Source="version.env"/>
+<RegistryValue Root="HKLM" Key="Software\Classes\modelmorphosis" Type="string" Value="URL:ModelMorphosis"/>
+<RegistryValue Root="HKLM" Key="Software\Classes\modelmorphosis" Name="URL Protocol" Type="string" Value=""/>
+<RegistryValue Root="HKLM" Key="Software\Classes\modelmorphosis\shell\open\command" Type="string" Value="&quot;[#Launcher]&quot; &quot;%1&quot;"/>
+</Component></Directory></Directory></Directory>
+<Feature Id="Studio" Title="ModelMorphosis" Level="1"><ComponentRef Id="Runtime"/></Feature>
+</Product></Wix>
