@@ -16,6 +16,7 @@ api = "http://localhost:8080"
 assert request("http://hermes:8080/health")["ready"]
 capabilities = request("http://trainer:8090/capabilities")
 assert any(r["platform"] == "CPU" and r["method"] == "LoRA" for r in capabilities["runners"])
+assert request(api + "/api/projects") == [], "Fresh install contains pre-existing projects"
 project = request(api + "/api/projects", dict(name="Release rehearsal", domain="QA", owner="QA", purpose="Check the installer"))
 # Seed a simulated published model to exercise the API -> queue -> worker path.
 manifest = dict(version=1, mode="simulated", candidate=dict(
