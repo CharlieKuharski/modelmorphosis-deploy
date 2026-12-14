@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 app="$tmp/ModelMorphosis.app"
-osacompile -o "$app" macos/launcher.applescript
+osacompile -l JavaScript -o "$app" macos/launcher.js
 resources="$app/Contents/Resources"
 cp scripts/launcher.sh compose.yaml "$resources/"
 cp .env "$resources/version.env"
