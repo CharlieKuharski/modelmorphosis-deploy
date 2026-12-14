@@ -55,7 +55,17 @@ services:
         condition: service_healthy
       api:
         condition: service_healthy
+  updater:
+    image: charliekuharski/model-morphosis-updater:${MM_VERSION:?Set MM_VERSION}
+    environment:
+      MM_PROJECT: ${COMPOSE_PROJECT_NAME:-modelmorphosis}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/install
+      - projects:/data:ro
+    networks: [updates]
   web:
+    networks: [default, updates]
     environment:
       MM_VERSION: ${MM_VERSION:?Set MM_VERSION}
     image: charliekuharski/model-morphosis-ui:${MM_VERSION:?Set MM_VERSION}
@@ -67,3 +77,5 @@ services:
 volumes:
   base-cache:
   projects:
+networks:
+  updates: {}

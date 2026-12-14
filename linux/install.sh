@@ -7,18 +7,15 @@ mkdir -p "$dest" "$base/applications"
 cp launcher.sh version.env compose.yaml avatar.png "$dest/"
 cat > "$dest/open" <<'SCRIPT'
 #!/bin/sh
-case ${1:-} in modelmorphosis://update|modelmorphosis://update/) mode=update;; '') mode=start;; *) exit 2;; esac
-exec "$(dirname "$0")/launcher.sh" "$mode"
+exec "$(dirname "$0")/launcher.sh" start
 SCRIPT
 chmod +x "$dest/open"
 cat > "$base/applications/modelmorphosis.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=ModelMorphosis
-Exec="$dest/open" %u
+Exec="$dest/open"
 Icon=$dest/avatar.png
-Terminal=true
-MimeType=x-scheme-handler/modelmorphosis;
+Terminal=false
 DESKTOP
-xdg-mime default modelmorphosis.desktop x-scheme-handler/modelmorphosis
 exec "$dest/open"
