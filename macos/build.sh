@@ -11,6 +11,7 @@ cp .env "$resources/version.env"
 plist="$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Add CFBundleURLTypes array' -c 'Add CFBundleURLTypes:0 dict' -c 'Add CFBundleURLTypes:0:CFBundleURLSchemes array' -c 'Add CFBundleURLTypes:0:CFBundleURLSchemes:0 string modelmorphosis' "$plist"
 /usr/libexec/PlistBuddy -c 'Add CFBundleIdentifier string com.kahashima.modelmorphosis' "$plist"
+cp macos/modelmorphosis.icns "$resources/applet.icns"
 codesign --force --sign - "$app"
 ln -s /Applications "$tmp/Applications"
 mkdir -p dist
