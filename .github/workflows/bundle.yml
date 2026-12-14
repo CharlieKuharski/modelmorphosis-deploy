@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate and package pinned release
         run: |
+          sh scripts/test-update.sh
           docker compose config --quiet
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             ./scripts/package.sh "${GITHUB_REF_NAME#v}"
@@ -52,7 +53,7 @@ jobs:
         run: |
           case "${{ matrix.platform }}" in
             macos) hdiutil verify dist/ModelMorphosis.dmg ;;
-            windows) msiinfo export dist/ModelMorphosis-Windows-x64.msi Property | grep ProductVersion ;;
+            windows) msiinfo export dist/ModelMorphosis-Windows-x64.msi Icon | grep Studio.ico ;;
             linux) tar tzf dist/ModelMorphosis-Linux.tar.gz | grep ModelMorphosis/install.sh ;;
           esac
       - uses: actions/upload-artifact@v4
